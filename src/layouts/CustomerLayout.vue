@@ -105,6 +105,7 @@ import logoMarkSvg from 'src/assets/logo-mark.svg';
 
 import { getCustomerSession } from 'src/services/sessionService';
 import { useNotify } from 'src/composables/useNotify';
+import { useVisiblePolling } from 'src/composables/useVisiblePolling';
 
 const route = useRoute();
 const router = useRouter();
@@ -114,7 +115,6 @@ const { notifyInfo } = useNotify();
 
 const isScrolled = ref(false);
 const isCartBouncing = ref(false);
-let sessionPollTimer: ReturnType<typeof setInterval> | null = null;
 let isPollingSession = false;
 let bounceTimeout: ReturnType<typeof setTimeout> | null = null;
 
@@ -211,14 +211,14 @@ async function refreshSession() {
   }
 }
 
+useVisiblePolling(refreshSession, 20000);
+
 onMounted(() => {
   window.addEventListener('scroll', handleScroll, { passive: true });
-  sessionPollTimer = setInterval(() => void refreshSession(), 5000);
 });
 
 onUnmounted(() => {
   window.removeEventListener('scroll', handleScroll);
-  if (sessionPollTimer) clearInterval(sessionPollTimer);
   if (bounceTimeout) clearTimeout(bounceTimeout);
 });
 </script>

@@ -70,9 +70,7 @@
                   </template>
                 </div>
                 <div class="metric-sub">
-                  <template v-if="order.status === OrderStatus.SERVED">
-                    เสร็จสิ้นเรียบร้อย
-                  </template>
+                  <template v-if="order.status === OrderStatus.SERVED"> เสร็จสิ้นเรียบร้อย </template>
                   <template v-else-if="order.status === OrderStatus.PREPARED">
                     กำลังนำมาเสิร์ฟ
                   </template>
@@ -380,7 +378,8 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted } from 'vue';
+import { ref, computed, onMounted } from 'vue';
+import { useVisiblePolling } from 'src/composables/useVisiblePolling';
 import { useRoute, useRouter } from 'vue-router';
 import { useSessionStore } from 'src/stores/sessionStore';
 import {
@@ -412,7 +411,6 @@ const queueSnapshot = ref<CustomerQueueSnapshot>({ totalActive: 0, positions: {}
 const isLoading = ref(true);
 const showEditModal = ref(false);
 const showHistoryModal = ref(false);
-let pollTimer: ReturnType<typeof setInterval> | null = null;
 
 const publicToken = computed(
   () => (route.params.publicToken as string) || sessionStore.publicToken || '',
@@ -528,12 +526,9 @@ onMounted(async () => {
   } finally {
     isLoading.value = false;
   }
-  pollTimer = setInterval(() => void refreshOrderData(), 5000);
 });
 
-onUnmounted(() => {
-  if (pollTimer) clearInterval(pollTimer);
-});
+useVisiblePolling(refreshOrderData, 10000, () => order.value?.status !== OrderStatus.SERVED);
 </script>
 
 <style scoped>

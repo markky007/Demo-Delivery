@@ -23,6 +23,21 @@
           @select-filter="handleSelectMetricFilter"
         />
 
+        <div v-if="itemsMissingThumbs > 0" class="row items-center q-mb-md q-gutter-sm">
+          <q-btn
+            unelevated
+            no-caps
+            color="primary"
+            icon="compress"
+            :loading="isOptimizing"
+            :label="`ปรับรูปเมนูให้โหลดเร็ว (${itemsMissingThumbs} รายการ)`"
+            @click="optimizeMenuImages"
+          />
+          <span class="text-caption text-grey-7">
+            บีบรูปเต็มและสร้างรูปย่อให้เมนูเก่า ลดการใช้ข้อมูลและ quota ของ Supabase
+          </span>
+        </div>
+
         <!-- 2.2 Filter Toolbar & Category Pill Bar -->
         <MenuFilterToolbar
           v-model:search-query="searchQuery"
@@ -129,7 +144,11 @@ import { ref, computed, onMounted } from 'vue';
 import { useMenuStore } from 'src/stores/menuStore';
 import { useNotify } from 'src/composables/useNotify';
 import { supabase } from 'src/services/supabase';
-import { uploadMenuImage } from 'src/services/storageService';
+import {
+  uploadMenuImage,
+  optimizeExistingMenuImages,
+  needsImageOptimization,
+} from 'src/services/storageService';
 import { inferMainIngredient, getIngredientIcon } from 'src/utils/ingredientHelper';
 import LoadingSkeleton from 'src/components/LoadingSkeleton.vue';
 import MenuHeader from 'src/components/menu/MenuHeader.vue';
@@ -162,6 +181,23 @@ const showCatDialog = ref(false);
 const showItemDialog = ref(false);
 const isSaving = ref(false);
 const isUploading = ref(false);
+const isOptimizing = ref(false);
+const itemsMissingThumbs = computed(() => menuStore.items.filter(needsImageOptimization).length);
+
+async function optimizeMenuImages() {
+  isOptimizing.value = true;
+  try {
+    const { updated, failed } = await optimizeExistingMenuImages(menuStore.items);
+    await menuStore.fetchItems();
+    if (failed > 0) {
+      notifyError(`ปรับรูปสำเร็จ ${updated} รายการ ล้มเหลว ${failed} รายการ`);
+    } else {
+      notifySuccess(`ปรับรูปเมนูสำเร็จ ${updated} รายการ`);
+    }
+  } finally {
+    isOptimizing.value = false;
+  }
+}
 const editingCategory = ref<MenuCategory | null>(null);
 const editingItem = ref<MenuItem | null>(null);
 
@@ -544,15 +580,12 @@ async function toggleIngredientStock(
     });
   });
 
-  notifySuccess(
-    `ปรับสต็อกวัตถุดิบ "${grp.name}" เป็น ${targetAvailable ? 'เปิดขาย' : 'หมดชั่วคราว'} แล้ว`,
-    {
-      title: 'อัปเดตสต็อกวัตถุดิบ 🥩',
-      caption: `มีผลกับ ${itemIds.length} เมนู${
-        matchingOptionIds.length > 0 ? `, ${matchingOptionIds.length} ตัวเลือก` : ''
-      }`,
-    },
-  );
+  notifySuccess(`ปรับสต็อกวัตถุดิบ "${grp.name}" เป็น ${targetAvailable ? 'เปิดขาย' : 'หมดชั่วคราว'} แล้ว`, {
+    title: 'อัปเดตสต็อกวัตถุดิบ 🥩',
+    caption: `มีผลกับ ${itemIds.length} เมนู${
+      matchingOptionIds.length > 0 ? `, ${matchingOptionIds.length} ตัวเลือก` : ''
+    }`,
+  });
 
   try {
     if (itemIds.length > 0) {

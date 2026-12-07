@@ -4,6 +4,14 @@
 import { supabase } from 'src/services/supabase';
 
 const BUCKET_NAME = 'menu-images';
+const FULL_IMAGE_SIZE = 960;
+const THUMB_SIZE = 320;
+const OPTIMIZED_DIR = 'items/opt';
+const UPLOAD_OPTIONS = {
+  cacheControl: '31536000',
+  contentType: 'image/webp',
+  upsert: false,
+};
 
 /**
  * Compress and resize an image file using browser Canvas before uploading.
@@ -79,17 +87,16 @@ export async function uploadMenuImage(
   file: File,
 ): Promise<{ imageUrl: string; thumbPath: string }> {
   const id = crypto.randomUUID();
-  const imagePath = `items/${id}.webp`;
+  const imagePath = `${OPTIMIZED_DIR}/${id}.webp`;
   const thumbPath = `items/thumb/${id}.webp`;
   const [image, thumb] = await Promise.all([
-    compressImage(file, 1600, 1600, 0.8),
-    compressImage(file, 320, 320, 0.8),
+    compressImage(file, FULL_IMAGE_SIZE, FULL_IMAGE_SIZE, 0.75),
+    compressImage(file, THUMB_SIZE, THUMB_SIZE, 0.8),
   ]);
   const bucket = supabase.storage.from(BUCKET_NAME);
-  const options = { cacheControl: '31536000', contentType: 'image/webp', upsert: false };
-  const { error: imageError } = await bucket.upload(imagePath, image.blob, options);
+  const { error: imageError } = await bucket.upload(imagePath, image.blob, UPLOAD_OPTIONS);
   if (imageError) throw imageError;
-  const { error: thumbError } = await bucket.upload(thumbPath, thumb.blob, options);
+  const { error: thumbError } = await bucket.upload(thumbPath, thumb.blob, UPLOAD_OPTIONS);
   if (thumbError) throw thumbError;
   return { imageUrl: bucket.getPublicUrl(imagePath).data.publicUrl, thumbPath };
 }
@@ -101,4 +108,62 @@ export async function uploadMenuImage(
  */
 export function createLocalPreviewUrl(file: File): string {
   return URL.createObjectURL(file);
+}
+
+/** True when an item still uses an old full-size image or has no thumbnail. */
+export function needsImageOptimization(item: {
+  image_url: string | null;
+  thumb_path: string | null;
+}): boolean {
+  return !!item.image_url && (!item.thumb_path || !item.image_url.includes(`/${OPTIMIZED_DIR}/`));
+}
+
+/**
+ * Re-compress existing menu images: build a thumbnail and a smaller full image
+ * for every item that still uses an old full-size image. New files are written
+ * to fresh paths (so the CDN never serves a stale copy) and the old files are kept.
+ * @returns number of items updated and number that failed
+ */
+export async function optimizeExistingMenuImages(
+  items: { id: string; image_url: string | null; thumb_path: string | null }[],
+  onProgress?: (done: number, total: number) => void,
+): Promise<{ updated: number; failed: number }> {
+  const targets = items.filter(needsImageOptimization);
+  const bucket = supabase.storage.from(BUCKET_NAME);
+  let updated = 0;
+  let failed = 0;
+
+  for (const [index, item] of targets.entries()) {
+    try {
+      const response = await fetch(item.image_url as string);
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const source = new File([await response.blob()], 'source');
+      const id = crypto.randomUUID();
+      const [full, thumb] = await Promise.all([
+        compressImage(source, FULL_IMAGE_SIZE, FULL_IMAGE_SIZE, 0.75),
+        compressImage(source, THUMB_SIZE, THUMB_SIZE, 0.8),
+      ]);
+      const imagePath = `${OPTIMIZED_DIR}/${id}.webp`;
+      const thumbPath = `items/thumb/${id}.webp`;
+      const { error: imageError } = await bucket.upload(imagePath, full.blob, UPLOAD_OPTIONS);
+      if (imageError) throw imageError;
+      const { error: thumbError } = await bucket.upload(thumbPath, thumb.blob, UPLOAD_OPTIONS);
+      if (thumbError) throw thumbError;
+      const { error: updateError } = await supabase
+        .from('menu_items')
+        .update({
+          image_url: bucket.getPublicUrl(imagePath).data.publicUrl,
+          thumb_path: thumbPath,
+        })
+        .eq('id', item.id);
+      if (updateError) throw updateError;
+      updated += 1;
+    } catch (err) {
+      console.error('Image optimization failed for item', item.id, err);
+      failed += 1;
+    }
+    onProgress?.(index + 1, targets.length);
+  }
+
+  return { updated, failed };
 }

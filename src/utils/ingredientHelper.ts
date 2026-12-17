@@ -83,6 +83,18 @@ const SORTED_KEYWORD_MAPPINGS = STANDARD_INGREDIENTS.flatMap((item) =>
   item.keywords.map((kw) => ({ keyword: kw, ingredient: item.name })),
 ).sort((a, b) => b.keyword.length - a.keyword.length);
 
+export const GENERIC_INGREDIENT = 'เมนูอื่นๆ / พื้นฐาน';
+
+/**
+ * Dishes where the customer picks the meat themselves (e.g. "ต้มยำ (เลือกเนื้อสัตว์)",
+ * "ต้มแซ่บ (เลือกเนื้อสัตว์)"). The word "เลือก" means the name only lists the choices, not a
+ * fixed ingredient, so the dish must not be tied to (or closed with) any single ingredient;
+ * each meat choice is an option and is closed through the option's own availability.
+ */
+function isCustomerChoiceDish(dishName: string): boolean {
+  return (dishName || '').includes('เลือก');
+}
+
 /**
  * Infer or normalize the main ingredient of a menu item or option.
  * Prioritizes custom explicit ingredient, otherwise detects from name.
@@ -91,6 +103,8 @@ export function inferMainIngredient(dishName: string, customIngredient?: string 
   if (customIngredient && customIngredient.trim()) {
     return customIngredient.trim();
   }
+
+  if (isCustomerChoiceDish(dishName)) return GENERIC_INGREDIENT;
 
   const cleanName = (dishName || '').trim().toLowerCase();
 
@@ -101,7 +115,7 @@ export function inferMainIngredient(dishName: string, customIngredient?: string 
     }
   }
 
-  return 'เมนูอื่นๆ / พื้นฐาน';
+  return GENERIC_INGREDIENT;
 }
 
 /**
@@ -137,7 +151,7 @@ export function isIngredientAvailableInItems(
   ingredientName: string,
   items?: MenuItem[] | null,
 ): boolean {
-  if (!ingredientName || ingredientName === 'เมนูอื่นๆ / พื้นฐาน') return true;
+  if (!ingredientName || ingredientName === GENERIC_INGREDIENT) return true;
   if (!items || items.length === 0) return true;
 
   const matchingItems = items.filter(
@@ -164,7 +178,7 @@ export function isOptionAvailable(
   if (!items || items.length === 0) return opt.is_available ?? true;
 
   const ingredient = inferMainIngredient(opt.name);
-  if (ingredient === 'เมนูอื่นๆ / พื้นฐาน') {
+  if (ingredient === GENERIC_INGREDIENT) {
     return opt.is_available ?? true;
   }
 

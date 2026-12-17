@@ -149,7 +149,11 @@ import {
   optimizeExistingMenuImages,
   needsImageOptimization,
 } from 'src/services/storageService';
-import { inferMainIngredient, getIngredientIcon } from 'src/utils/ingredientHelper';
+import {
+  GENERIC_INGREDIENT,
+  inferMainIngredient,
+  getIngredientIcon,
+} from 'src/utils/ingredientHelper';
 import LoadingSkeleton from 'src/components/LoadingSkeleton.vue';
 import MenuHeader from 'src/components/menu/MenuHeader.vue';
 import MenuMetrics from 'src/components/menu/MenuMetrics.vue';
@@ -561,6 +565,8 @@ async function toggleIngredientStock(
   grp: { name: string; items: MenuItem[] },
   targetAvailable: boolean,
 ) {
+  // The generic group holds every dish/option not tied to a specific ingredient; never bulk-toggle it.
+  if (grp.name === GENERIC_INGREDIENT) return;
   isIngredientUpdating.value = grp.name;
   const itemIds = grp.items.map((i) => i.id);
 
@@ -580,12 +586,15 @@ async function toggleIngredientStock(
     });
   });
 
-  notifySuccess(`ปรับสต็อกวัตถุดิบ "${grp.name}" เป็น ${targetAvailable ? 'เปิดขาย' : 'หมดชั่วคราว'} แล้ว`, {
-    title: 'อัปเดตสต็อกวัตถุดิบ 🥩',
-    caption: `มีผลกับ ${itemIds.length} เมนู${
-      matchingOptionIds.length > 0 ? `, ${matchingOptionIds.length} ตัวเลือก` : ''
-    }`,
-  });
+  notifySuccess(
+    `ปรับสต็อกวัตถุดิบ "${grp.name}" เป็น ${targetAvailable ? 'เปิดขาย' : 'หมดชั่วคราว'} แล้ว`,
+    {
+      title: 'อัปเดตสต็อกวัตถุดิบ 🥩',
+      caption: `มีผลกับ ${itemIds.length} เมนู${
+        matchingOptionIds.length > 0 ? `, ${matchingOptionIds.length} ตัวเลือก` : ''
+      }`,
+    },
+  );
 
   try {
     if (itemIds.length > 0) {

@@ -407,7 +407,11 @@
 import { ref, computed, watch } from 'vue';
 import type { MenuCategory, MenuItem, FryConfig } from 'src/types/database';
 import type { OptionGroupWithSubOptions } from 'src/pages/owner/MenuManagementPage.vue';
-import { STANDARD_INGREDIENTS, inferMainIngredient } from 'src/utils/ingredientHelper';
+import {
+  STANDARD_INGREDIENTS,
+  GENERIC_INGREDIENT,
+  inferMainIngredient,
+} from 'src/utils/ingredientHelper';
 import { inferFryConfigFromName } from 'src/utils/fryHelper';
 import { createLocalPreviewUrl } from 'src/services/storageService';
 import { useNotify } from 'src/composables/useNotify';
@@ -453,7 +457,9 @@ const pendingImageFile = ref<File | null>(null);
 const previewImageUrl = ref<string>('');
 const selectedOptionGroupIds = ref<string[]>([]);
 
-const ingredientSelectOptions = STANDARD_INGREDIENTS.map((i) => i.name);
+// GENERIC_INGREDIENT lets a dish stay open when any single ingredient is marked sold out
+// (e.g. a dish where the customer picks the meat via options).
+const ingredientSelectOptions = [...STANDARD_INGREDIENTS.map((i) => i.name), GENERIC_INGREDIENT];
 
 const fryPresets = [
   { name: 'ไก่ทอด', unit: 'ออเดอร์', special: 'ไก่ทอดพิเศษ' },

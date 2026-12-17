@@ -215,7 +215,7 @@
           <div class="row items-center q-gutter-sm flex-shrink-0">
             <!-- Master Toggle Button -->
             <button
-              v-if="!grp.isAllSoldOut"
+              v-if="grp.name !== GENERIC_INGREDIENT && !grp.isAllSoldOut"
               type="button"
               class="master-toggle-btn toggle-soldout"
               :disabled="isIngredientUpdating === grp.name"
@@ -227,7 +227,7 @@
             </button>
 
             <button
-              v-else
+              v-else-if="grp.name !== GENERIC_INGREDIENT"
               type="button"
               class="master-toggle-btn toggle-available"
               :disabled="isIngredientUpdating === grp.name"
@@ -327,6 +327,7 @@ import { menuThumbnailUrl } from 'src/utils/menuImage';
 import { ref, reactive, computed } from 'vue';
 import type { MenuItem } from 'src/types/database';
 import { formatPrice } from 'src/utils/formatters';
+import { GENERIC_INGREDIENT } from 'src/utils/ingredientHelper';
 import StatusBadge from 'src/components/StatusBadge.vue';
 import LoadingSkeleton from 'src/components/LoadingSkeleton.vue';
 

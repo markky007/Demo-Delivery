@@ -22,8 +22,11 @@ if (!supabaseUrl || !supabaseAnonKey) {
 
 export const supabase: SupabaseClient = createClient(supabaseUrl, supabaseAnonKey, {
   auth: {
+    // Keep the owner logged in across refreshes/restarts until they log out.
     persistSession: true,
     autoRefreshToken: true,
+    storage: typeof window !== 'undefined' ? window.localStorage : undefined,
+    detectSessionInUrl: false,
   },
   realtime: {
     params: {

@@ -81,6 +81,6 @@ defineEmits<{
   border-radius: var(--radius-pill);
   background: var(--color-primary) !important;
   color: #ffffff !important;
-  box-shadow: 0 4px 14px rgba(0, 113, 227, 0.25);
+  box-shadow: 0 4px 14px rgba(var(--color-primary-rgb), 0.25);
 }
 </style>

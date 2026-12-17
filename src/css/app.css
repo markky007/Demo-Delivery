@@ -69,6 +69,8 @@
   --color-primary-active: #b2381b;
   --color-primary-soft: #fff3ed;
   --color-primary-tint: #ffe6dc;
+  /* RGB triplet of the primary colour, for rgba() glows (customer UI + shared components) */
+  --color-primary-rgb: 0, 113, 227;
 
   /* Warm Neutral Palette */
   --color-background: #fbf9f6;
@@ -131,6 +133,7 @@
   --color-primary-on-dark: #2997ff;
   --color-primary-soft: rgba(0, 113, 227, 0.08);
   --color-primary-tint: rgba(0, 113, 227, 0.16);
+  --color-primary-rgb: 0, 113, 227;
 
   --color-ink: #1d1d1f;
   --color-ink-strong: #000000;
@@ -183,6 +186,40 @@
   --color-status-soldout-bg: #fee2e2;
 }
 
+/* ─── Festival Theme: Christmas (customer scope) ───────────────────
+   Token-only override. Enabled by the owner via /owner/theme; the class is
+   set on the customer layout and on <body> (so teleported dialogs match).
+   Status colours (queued/preparing/prepared/soldout) are left untouched. */
+.customer-layout.theme-christmas,
+body.theme-christmas .q-dialog,
+body.theme-christmas .q-menu {
+  --q-primary: #c62828; /* Quasar color="primary" */
+  --color-primary: #c62828;
+  --color-primary-hover: #b71c1c;
+  --color-primary-active: #9f1818;
+  --color-primary-link: #b71c1c;
+  --color-primary-on-dark: #ff8a80;
+  --color-primary-soft: rgba(198, 40, 40, 0.08);
+  --color-primary-tint: rgba(198, 40, 40, 0.16);
+  --color-primary-rgb: 198, 40, 40;
+  --color-accent-green: #1b5e20;
+  --color-accent-gold: #c9a227;
+
+  --color-background: #fff9f5;
+  --color-surface-subtle: #fff5f0;
+  --color-surface-footer: #f8efe9;
+  --color-surface-alt: #eddfd6;
+
+  --color-border: #f0e0d8;
+  --color-border-subtle: #f8efe9;
+  --color-border-focus: #c62828;
+  --color-hairline: #e8d6cc;
+}
+
+.customer-layout.theme-christmas {
+  background-color: var(--color-background);
+}
+
 /* Customer Scope Quasar overrides */
 .customer-layout .q-btn,
 .customer-theme-root .q-btn,
@@ -213,7 +250,6 @@
   border-color: var(--color-primary);
   box-shadow: 0 0 0 3px var(--color-primary-tint);
 }
-
 
 /* ─── Global Reset & Body ───────────────────────── */
 * {

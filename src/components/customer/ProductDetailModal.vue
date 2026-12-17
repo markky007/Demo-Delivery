@@ -903,7 +903,7 @@ function handleAddToCart() {
 .option-row--selected {
   background: #f0f7ff;
   border-color: var(--color-primary);
-  box-shadow: 0 1px 4px rgba(0, 113, 227, 0.12);
+  box-shadow: 0 1px 4px rgba(var(--color-primary-rgb), 0.12);
 }
 
 .option-row--disabled {
@@ -1017,13 +1017,13 @@ function handleAddToCart() {
   font-size: 0.95rem;
   font-weight: 600;
   cursor: pointer;
-  box-shadow: 0 4px 14px rgba(0, 113, 227, 0.32);
+  box-shadow: 0 4px 14px rgba(var(--color-primary-rgb), 0.32);
   transition: transform 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
 }
 
 .sheet-submit-btn:hover:not(:disabled) {
   background: var(--color-primary-hover);
-  box-shadow: 0 6px 20px rgba(0, 113, 227, 0.4);
+  box-shadow: 0 6px 20px rgba(var(--color-primary-rgb), 0.4);
 }
 
 .sheet-submit-btn:active:not(:disabled) {

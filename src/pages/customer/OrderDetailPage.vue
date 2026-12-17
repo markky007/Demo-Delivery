@@ -618,7 +618,7 @@ useVisiblePolling(refreshOrderData, 10000, () => order.value?.status !== OrderSt
 
 .queue-metric-box--highlight {
   background: #f0f7ff;
-  border-color: rgba(0, 113, 227, 0.25);
+  border-color: rgba(var(--color-primary-rgb), 0.25);
 }
 
 .queue-metric-box--prepared {
@@ -666,8 +666,8 @@ useVisiblePolling(refreshOrderData, 10000, () => order.value?.status !== OrderSt
 
 .queue-status-banner--queued {
   background-color: #f0f7ff;
-  color: #0071e3;
-  border-color: rgba(0, 113, 227, 0.2);
+  color: var(--color-primary);
+  border-color: rgba(var(--color-primary-rgb), 0.2);
 }
 
 .queue-status-banner--preparing {
@@ -879,7 +879,7 @@ useVisiblePolling(refreshOrderData, 10000, () => order.value?.status !== OrderSt
 
 .editable-hint-banner {
   background: #f0f7ff;
-  border: 1px solid rgba(0, 113, 227, 0.2);
+  border: 1px solid rgba(var(--color-primary-rgb), 0.2);
   border-radius: var(--radius-md);
   padding: 8px 12px;
 }
@@ -899,7 +899,7 @@ useVisiblePolling(refreshOrderData, 10000, () => order.value?.status !== OrderSt
   border-radius: var(--radius-pill);
   background: var(--color-primary) !important;
   color: #ffffff !important;
-  box-shadow: 0 6px 20px rgba(0, 113, 227, 0.3);
+  box-shadow: 0 6px 20px rgba(var(--color-primary-rgb), 0.3);
   transition:
     transform 0.15s ease,
     box-shadow 0.15s ease;
@@ -907,7 +907,7 @@ useVisiblePolling(refreshOrderData, 10000, () => order.value?.status !== OrderSt
 
 .add-more-order-btn:hover {
   background: var(--color-primary-hover) !important;
-  box-shadow: 0 8px 24px rgba(0, 113, 227, 0.38);
+  box-shadow: 0 8px 24px rgba(var(--color-primary-rgb), 0.38);
 }
 
 .add-more-order-btn:active {

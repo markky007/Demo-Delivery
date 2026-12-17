@@ -873,7 +873,7 @@ function addToCart() {
   font-size: 1.05rem;
   background: var(--color-primary) !important;
   color: #ffffff !important;
-  box-shadow: 0 6px 20px rgba(0, 113, 227, 0.32);
+  box-shadow: 0 6px 20px rgba(var(--color-primary-rgb), 0.32);
   transition:
     transform 0.15s ease,
     box-shadow 0.15s ease;
@@ -881,7 +881,7 @@ function addToCart() {
 
 .add-to-cart-btn:hover:not(:disabled) {
   background: var(--color-primary-hover) !important;
-  box-shadow: 0 8px 26px rgba(0, 113, 227, 0.4);
+  box-shadow: 0 8px 26px rgba(var(--color-primary-rgb), 0.4);
 }
 
 .add-to-cart-btn:active {

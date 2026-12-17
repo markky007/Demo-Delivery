@@ -17,6 +17,12 @@
 
     <!-- Welcome state -->
     <div v-else class="column items-center text-center welcome-card q-pa-xl">
+      <div v-if="themeStore.activeTheme === 'christmas'" class="welcome-festival-badge q-mb-md">
+        <span aria-hidden="true">🎄</span>
+        <span>Merry Christmas</span>
+        <span aria-hidden="true">🎁</span>
+      </div>
+
       <!-- Restaurant logo / Icon -->
       <div class="welcome-logo-wrap q-mb-md">
         <img :src="logoSvg" alt="DEMO Bang saen" class="welcome-logo-img" />
@@ -107,6 +113,7 @@ import { ref, computed, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useSessionStore } from 'src/stores/sessionStore';
 import { useCartStore } from 'src/stores/cartStore';
+import { useThemeStore } from 'src/stores/themeStore';
 import { resolveTableFromToken, isTakeawayName } from 'src/services/tableService';
 import {
   joinOrCreateSession,
@@ -121,6 +128,7 @@ import type { TableSession, GuestSession } from 'src/types/database';
 const route = useRoute();
 const router = useRouter();
 const sessionStore = useSessionStore();
+const themeStore = useThemeStore();
 const cartStore = useCartStore();
 
 const isTakeaway = computed(() => isTakeawayName(sessionStore.tableName));
@@ -320,6 +328,20 @@ async function startOrdering() {
   justify-content: center;
 }
 
+.welcome-festival-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 14px;
+  border-radius: var(--radius-pill);
+  background: var(--color-primary-soft);
+  color: var(--color-primary-hover);
+  border: 1px solid var(--color-primary-tint);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
 .welcome-logo-wrap {
   width: 130px;
   max-width: 150px;
@@ -404,7 +426,7 @@ async function startOrdering() {
   font-weight: 600;
   background: var(--color-primary) !important;
   color: #ffffff !important;
-  box-shadow: 0 6px 20px rgba(0, 113, 227, 0.3);
+  box-shadow: 0 6px 20px rgba(var(--color-primary-rgb), 0.3);
   transition:
     transform 0.15s ease,
     box-shadow 0.15s ease;
@@ -412,7 +434,7 @@ async function startOrdering() {
 
 .welcome-start-btn:hover {
   background: var(--color-primary-hover) !important;
-  box-shadow: 0 8px 24px rgba(0, 113, 227, 0.38);
+  box-shadow: 0 8px 24px rgba(var(--color-primary-rgb), 0.38);
 }
 
 .welcome-start-btn:active {

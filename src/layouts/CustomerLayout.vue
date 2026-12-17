@@ -1,5 +1,11 @@
 <template>
-  <q-layout view="hHh lpR fFf" class="customer-layout">
+  <q-layout
+    view="hHh lpR fFf"
+    class="customer-layout"
+    :class="themeStore.activeTheme ? `theme-${themeStore.activeTheme}` : null"
+  >
+    <FestivalDecor :theme="themeStore.activeTheme" />
+
     <!-- Apple Minimalist Fixed Blurred Header -->
     <q-header class="customer-header" :class="{ 'customer-header--scrolled': isScrolled }">
       <q-toolbar class="customer-toolbar">
@@ -99,6 +105,8 @@ import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useSessionStore } from 'src/stores/sessionStore';
 import { useCartStore } from 'src/stores/cartStore';
+import { useThemeStore } from 'src/stores/themeStore';
+import FestivalDecor from 'src/components/customer/FestivalDecor.vue';
 import { isTakeawayName } from 'src/services/tableService';
 import { formatPrice } from 'src/utils/formatters';
 import logoMarkSvg from 'src/assets/logo-mark.svg';
@@ -111,6 +119,7 @@ const route = useRoute();
 const router = useRouter();
 const sessionStore = useSessionStore();
 const cartStore = useCartStore();
+const themeStore = useThemeStore();
 const { notifyInfo } = useNotify();
 
 const isScrolled = ref(false);
@@ -212,13 +221,27 @@ async function refreshSession() {
 }
 
 useVisiblePolling(refreshSession, 20000);
+// Pick up the owner turning the festival theme on/off without a manual reload
+useVisiblePolling(() => themeStore.load(), 60000);
+
+// Mirror the theme class on <body> so teleported dialogs/menus get the same tokens
+watch(
+  () => themeStore.activeTheme,
+  (next, prev) => {
+    if (prev) document.body.classList.remove(`theme-${prev}`);
+    if (next) document.body.classList.add(`theme-${next}`);
+  },
+  { immediate: true },
+);
 
 onMounted(() => {
   window.addEventListener('scroll', handleScroll, { passive: true });
+  void themeStore.load();
 });
 
 onUnmounted(() => {
   window.removeEventListener('scroll', handleScroll);
+  if (themeStore.activeTheme) document.body.classList.remove(`theme-${themeStore.activeTheme}`);
   if (bounceTimeout) clearTimeout(bounceTimeout);
 });
 </script>
@@ -352,7 +375,7 @@ onUnmounted(() => {
   height: 52px;
   background: var(--color-primary) !important;
   color: #ffffff !important;
-  box-shadow: 0 6px 20px rgba(0, 113, 227, 0.32);
+  box-shadow: 0 6px 20px rgba(var(--color-primary-rgb), 0.32);
   font-weight: 600;
   animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
   transition:
@@ -362,7 +385,7 @@ onUnmounted(() => {
 
 .floating-cart-btn:hover {
   background: var(--color-primary-hover) !important;
-  box-shadow: 0 8px 26px rgba(0, 113, 227, 0.4);
+  box-shadow: 0 8px 26px rgba(var(--color-primary-rgb), 0.4);
 }
 
 .floating-cart-btn:active {

@@ -63,7 +63,7 @@ const iconName = computed(() => {
 .status-queued {
   background-color: var(--color-status-queued-bg);
   color: var(--color-status-queued);
-  border-color: rgba(0, 113, 227, 0.18);
+  border-color: rgba(var(--color-primary-rgb), 0.18);
 }
 
 .status-preparing {

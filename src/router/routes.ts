@@ -127,6 +127,12 @@ const routes: RouteRecordRaw[] = [
         component: () => import('@/pages/owner/LocationSettingsPage.vue'),
         meta: { title: 'พิกัดร้าน & ขอบเขต' },
       },
+      {
+        path: 'theme',
+        name: 'owner-theme',
+        component: () => import('@/pages/owner/ThemeSettingsPage.vue'),
+        meta: { title: 'ธีมเทศกาล' },
+      },
     ],
   },
 

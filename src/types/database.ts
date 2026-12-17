@@ -15,6 +15,8 @@ export interface Restaurant {
   longitude?: number | null;
   geofence_radius_meters?: number;
   is_geofence_enabled?: boolean;
+  festival_theme_enabled?: boolean;
+  festival_theme?: string;
   created_at: string;
   updated_at: string;
 }

@@ -514,7 +514,7 @@ function openItem(item: MenuItem) {
 
 .menu-item-card--in-cart {
   border-color: var(--color-primary);
-  box-shadow: 0 4px 16px rgba(0, 113, 227, 0.15);
+  box-shadow: 0 4px 16px rgba(var(--color-primary-rgb), 0.15);
 }
 
 .menu-item-card--sold-out {
@@ -567,7 +567,7 @@ function openItem(item: MenuItem) {
   border-radius: var(--radius-pill);
   display: flex;
   align-items: center;
-  box-shadow: 0 3px 10px rgba(0, 113, 227, 0.35);
+  box-shadow: 0 3px 10px rgba(var(--color-primary-rgb), 0.35);
   border: 1.5px solid #ffffff;
   z-index: 2;
   font-variant-numeric: tabular-nums;
@@ -649,7 +649,7 @@ function openItem(item: MenuItem) {
 .add-mini-btn--active {
   background: var(--color-primary);
   color: #ffffff;
-  box-shadow: 0 2px 8px rgba(0, 113, 227, 0.28);
+  box-shadow: 0 2px 8px rgba(var(--color-primary-rgb), 0.28);
 }
 
 .add-mini-btn--disabled {

@@ -183,13 +183,13 @@ defineEmits<{
   font-size: 1rem;
   font-weight: 600;
   cursor: pointer;
-  box-shadow: 0 4px 14px rgba(0, 113, 227, 0.32);
+  box-shadow: 0 4px 14px rgba(var(--color-primary-rgb), 0.32);
   transition: all 0.15s ease;
 }
 
 .confirm-primary-btn:hover:not(:disabled) {
   background: var(--color-primary-hover);
-  box-shadow: 0 6px 18px rgba(0, 113, 227, 0.4);
+  box-shadow: 0 6px 18px rgba(var(--color-primary-rgb), 0.4);
 }
 
 .confirm-primary-btn:active:not(:disabled) {

@@ -945,19 +945,19 @@ onUnmounted(() => {
   background:
     radial-gradient(
       120% 120% at 100% 0%,
-      rgba(0, 113, 227, 0.12) 0%,
+      rgba(var(--color-primary-rgb), 0.12) 0%,
       rgba(255, 149, 0, 0.08) 40%,
       rgba(255, 255, 255, 0) 75%
     ),
     #ffffff;
   border-radius: 20px;
-  border: 1px solid rgba(0, 113, 227, 0.16);
+  border: 1px solid rgba(var(--color-primary-rgb), 0.16);
   color: var(--color-text-primary);
   padding: 14px 16px 13px;
   margin: 10px 16px 6px;
   overflow: hidden;
   box-shadow:
-    0 6px 18px -3px rgba(0, 113, 227, 0.08),
+    0 6px 18px -3px rgba(var(--color-primary-rgb), 0.08),
     0 2px 6px rgba(0, 0, 0, 0.03);
   cursor: pointer;
   transition:
@@ -967,9 +967,9 @@ onUnmounted(() => {
 }
 
 .hero-banner:hover {
-  border-color: rgba(0, 113, 227, 0.28);
+  border-color: rgba(var(--color-primary-rgb), 0.28);
   box-shadow:
-    0 8px 24px -4px rgba(0, 113, 227, 0.12),
+    0 8px 24px -4px rgba(var(--color-primary-rgb), 0.12),
     0 3px 10px rgba(0, 0, 0, 0.04);
 }
 
@@ -981,7 +981,7 @@ onUnmounted(() => {
   height: 120px;
   background: radial-gradient(
     circle,
-    rgba(0, 113, 227, 0.2) 0%,
+    rgba(var(--color-primary-rgb), 0.2) 0%,
     rgba(255, 149, 0, 0.15) 50%,
     transparent 75%
   );
@@ -1008,14 +1008,14 @@ onUnmounted(() => {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  background: rgba(0, 113, 227, 0.08);
+  background: rgba(var(--color-primary-rgb), 0.08);
   padding: 3px 9px;
   border-radius: var(--radius-pill);
   font-size: 0.72rem;
   font-weight: 600;
   letter-spacing: 0;
   margin-bottom: 3px;
-  border: 1px solid rgba(0, 113, 227, 0.16);
+  border: 1px solid rgba(var(--color-primary-rgb), 0.16);
   color: var(--color-primary);
 }
 
@@ -1072,14 +1072,14 @@ onUnmounted(() => {
 
 .ring-1 {
   border: 1.5px solid transparent;
-  border-top-color: rgba(0, 113, 227, 0.65);
+  border-top-color: rgba(var(--color-primary-rgb), 0.65);
   border-bottom-color: rgba(255, 149, 0, 0.65);
   animation: rotateRing 8s linear infinite;
 }
 
 .ring-2 {
   inset: 3px;
-  border: 1px dashed rgba(0, 113, 227, 0.35);
+  border: 1px dashed rgba(var(--color-primary-rgb), 0.35);
   animation: rotateRingRev 12s linear infinite;
 }
 
@@ -1107,9 +1107,9 @@ onUnmounted(() => {
   height: 44px;
   border-radius: 50%;
   background: linear-gradient(145deg, #ffffff 0%, #f0f5ff 100%);
-  border: 1px solid rgba(0, 113, 227, 0.2);
+  border: 1px solid rgba(var(--color-primary-rgb), 0.2);
   box-shadow:
-    0 4px 14px rgba(0, 113, 227, 0.16),
+    0 4px 14px rgba(var(--color-primary-rgb), 0.16),
     inset 0 1px 4px rgba(255, 255, 255, 0.8);
   display: flex;
   align-items: center;
@@ -1180,7 +1180,7 @@ onUnmounted(() => {
   border-radius: 50%;
   background: radial-gradient(
     circle,
-    rgba(0, 113, 227, 0.28) 0%,
+    rgba(var(--color-primary-rgb), 0.28) 0%,
     rgba(255, 149, 0, 0.15) 60%,
     transparent 80%
   );
@@ -1219,7 +1219,7 @@ onUnmounted(() => {
   padding: 0 16px;
   border-radius: var(--radius-pill);
   cursor: pointer;
-  box-shadow: 0 4px 14px rgba(0, 113, 227, 0.28);
+  box-shadow: 0 4px 14px rgba(var(--color-primary-rgb), 0.28);
   overflow: hidden;
   transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
   white-space: nowrap;
@@ -1227,7 +1227,7 @@ onUnmounted(() => {
 
 .spin-trigger-btn:hover:not(:disabled) {
   transform: translateY(-1px) scale(1.01);
-  box-shadow: 0 6px 18px rgba(0, 113, 227, 0.38);
+  box-shadow: 0 6px 18px rgba(var(--color-primary-rgb), 0.38);
 }
 
 .spin-trigger-btn:active:not(:disabled) {
@@ -1374,7 +1374,7 @@ onUnmounted(() => {
 
 .slot-reel--winner {
   border-color: var(--color-primary);
-  box-shadow: 0 8px 28px rgba(0, 113, 227, 0.22);
+  box-shadow: 0 8px 28px rgba(var(--color-primary-rgb), 0.22);
   transform: scale(1.02);
 }
 
@@ -1416,10 +1416,10 @@ onUnmounted(() => {
 @keyframes pulseGlow {
   0%,
   100% {
-    box-shadow: 0 0 0 0 rgba(0, 113, 227, 0.5);
+    box-shadow: 0 0 0 0 rgba(var(--color-primary-rgb), 0.5);
   }
   50% {
-    box-shadow: 0 0 0 8px rgba(0, 113, 227, 0);
+    box-shadow: 0 0 0 8px rgba(var(--color-primary-rgb), 0);
   }
 }
 
@@ -1579,7 +1579,7 @@ onUnmounted(() => {
   left: 12px;
   display: inline-flex;
   align-items: center;
-  background: rgba(0, 113, 227, 0.92);
+  background: rgba(var(--color-primary-rgb), 0.92);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   color: #ffffff;
@@ -1587,7 +1587,7 @@ onUnmounted(() => {
   border-radius: var(--radius-pill);
   font-size: 0.75rem;
   font-weight: 600;
-  box-shadow: 0 4px 12px rgba(0, 113, 227, 0.3);
+  box-shadow: 0 4px 12px rgba(var(--color-primary-rgb), 0.3);
 }
 
 .dish-details {
@@ -1845,7 +1845,7 @@ onUnmounted(() => {
   background: var(--color-primary) !important;
   color: #ffffff !important;
   font-size: 0.98rem;
-  box-shadow: 0 6px 20px rgba(0, 113, 227, 0.32);
+  box-shadow: 0 6px 20px rgba(var(--color-primary-rgb), 0.32);
   transition:
     transform 0.15s ease,
     box-shadow 0.15s ease;
@@ -1853,7 +1853,7 @@ onUnmounted(() => {
 
 .add-cart-btn:hover:not(:disabled) {
   background: var(--color-primary-hover) !important;
-  box-shadow: 0 8px 24px rgba(0, 113, 227, 0.4);
+  box-shadow: 0 8px 24px rgba(var(--color-primary-rgb), 0.4);
 }
 
 .add-cart-btn:active {

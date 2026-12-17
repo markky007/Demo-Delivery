@@ -6,12 +6,12 @@
         <div class="row items-center q-gutter-x-sm">
           <span class="text-subtitle1 text-weight-bold text-ink">
             ออเดอร์ในครัวทั้งหมด
-            <span class="text-primary font-mono q-ml-xs">({{ orders.length }})</span>
+            <span class="text-primary font-mono q-ml-xs">({{ groups.length }} โต๊ะ • {{ totalOrders }} ออเดอร์)</span>
           </span>
         </div>
 
         <!-- Slide Navigation Counter & Arrow Controls -->
-        <div v-if="orders.length > 0" class="row items-center q-gutter-sm">
+        <div v-if="groups.length > 0" class="row items-center q-gutter-sm">
           <span class="slide-counter-label text-body">
             หน้า <strong>{{ focusPage + 1 }}</strong> / <strong>{{ totalFocusPages }}</strong>
             <span class="text-caption text-muted q-ml-xs"> ({{ pageRangeText }}) </span>
@@ -44,37 +44,42 @@
       </div>
 
       <!-- Top Mini Thumbnails Strip for Quick Jump -->
-      <div v-if="orders.length > 1" class="focus-thumbnails-strip q-mt-xs">
+      <div v-if="groups.length > 1" class="focus-thumbnails-strip q-mt-xs">
         <q-separator class="apple-hairline q-my-sm" />
         <div class="row items-center justify-between q-mb-xs">
           <div class="text-caption text-body text-weight-medium">
             แตะหมายเลขคิวเพื่อข้ามไปยังหน้านั้น:
           </div>
-          <div class="text-caption text-muted">แสดงผลหน้าละสูงสุด 3 ออเดอร์</div>
+          <div class="text-caption text-muted">แสดงผลหน้าละสูงสุด 3 โต๊ะ</div>
         </div>
         <div class="thumbnails-scroll-row">
           <div
-            v-for="ord in orders"
-            :key="ord.id"
+            v-for="grp in groups"
+            :key="grp.key"
             class="mini-order-chip"
             :class="{
-              'mini-order-chip--active': isOrderOnCurrentPage(ord.id),
-              'mini-order-chip--queued': ord.status === OrderStatus.QUEUED,
-              'mini-order-chip--preparing': ord.status === OrderStatus.PREPARING,
-              'mini-order-chip--prepared': ord.status === OrderStatus.PREPARED,
+              'mini-order-chip--active': isGroupOnCurrentPage(grp.key),
+              'mini-order-chip--queued': getGroupStatus(grp) === OrderStatus.QUEUED,
+              'mini-order-chip--preparing': getGroupStatus(grp) === OrderStatus.PREPARING,
+              'mini-order-chip--prepared': getGroupStatus(grp) === OrderStatus.PREPARED,
+              'mini-order-chip--late': grp.hasLateAddition,
             }"
-            @click="jumpToOrder(ord.id)"
+            @click="jumpToGroup(grp.key)"
           >
-            <div class="mini-chip-seq font-mono">{{ formatQueueNumber(ord.queue_number) }}</div>
-            <div class="mini-chip-table ellipsis">{{ getOrderTableName(ord) }}</div>
-            <div class="mini-chip-count font-mono">{{ ord.items?.length || 0 }} รายการ</div>
+            <span v-if="grp.hasLateAddition" class="mini-chip-late-dot"></span>
+            <div class="mini-chip-seq font-mono">{{ getGroupQueueLabel(grp) }}</div>
+            <div class="mini-chip-table ellipsis">{{ getOrderTableName(grp.orders[0]!) }}</div>
+            <div class="mini-chip-count font-mono">
+              <template v-if="grp.hasLateAddition">สั่งเพิ่ม • </template
+              >{{ getGroupItemCount(grp) }} รายการ
+            </div>
           </div>
         </div>
       </div>
     </div>
 
     <!-- Empty State in Focus Mode -->
-    <div v-if="orders.length === 0" class="focus-empty-card">
+    <div v-if="groups.length === 0" class="focus-empty-card">
       <div class="empty-icon-bubble q-mb-md">
         <q-icon name="soup_kitchen" size="48px" color="primary" />
       </div>
@@ -94,7 +99,7 @@
         class="focus-carousel bg-transparent"
       >
         <q-carousel-slide
-          v-for="(pageOrders, pageIdx) in focusPages"
+          v-for="(pageGroups, pageIdx) in focusPages"
           :key="pageIdx"
           :name="pageIdx"
           class="q-pa-none"
@@ -103,17 +108,18 @@
           <div
             v-if="Math.abs(pageIdx - focusPage) <= 1"
             class="kitchen-slips-container"
-            :class="`kitchen-slips-container--count-${pageOrders.length}`"
+            :class="`kitchen-slips-container--count-${pageGroups.length}`"
           >
             <KitchenSlipCard
-              v-for="order in pageOrders"
-              :key="order.id"
-              :order="order"
+              v-for="grp in pageGroups"
+              :key="grp.key"
+              :orders="grp.orders"
+              :late-order-ids="grp.lateOrderIds"
               :menu-items-map="menuItemsMap"
               :categories-map="categoriesMap"
               @edit="$emit('edit', $event)"
               @history="$emit('history', $event)"
-              @advance-status="(id, status) => $emit('advance-status', id, status)"
+              @advance-group="(ids, status) => $emit('advance-group', ids, status)"
               @toggle-item="(orderId, itemIds, isCompleted) => $emit('toggle-item', orderId, itemIds, isCompleted)"
             />
           </div>
@@ -121,11 +127,11 @@
           <div
             v-else
             class="kitchen-slips-container kitchen-slips-container--placeholder"
-            :class="`kitchen-slips-container--count-${pageOrders.length}`"
+            :class="`kitchen-slips-container--count-${pageGroups.length}`"
           >
             <div
-              v-for="order in pageOrders"
-              :key="order.id"
+              v-for="grp in pageGroups"
+              :key="grp.key"
               class="slip-placeholder-card"
             ></div>
           </div>
@@ -139,12 +145,13 @@
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
 import { OrderStatus } from 'src/types/enums';
 import type { OrderWithItems, MenuItem, MenuCategory } from 'src/types/database';
+import type { KitchenOrderGroup } from 'src/utils/kitchenGrouping';
 import { formatQueueNumber } from 'src/utils/formatters';
 import { isTakeawayName } from 'src/services/tableService';
 import KitchenSlipCard from './KitchenSlipCard.vue';
 
 interface Props {
-  orders: OrderWithItems[];
+  groups: KitchenOrderGroup[];
   menuItemsMap: Map<string, MenuItem>;
   categoriesMap: Map<string, MenuCategory>;
 }
@@ -154,20 +161,22 @@ const props = defineProps<Props>();
 defineEmits<{
   (e: 'edit', order: OrderWithItems): void;
   (e: 'history', order: OrderWithItems): void;
-  (e: 'advance-status', orderId: string, newStatus: OrderStatus): void;
+  (e: 'advance-group', orderIds: string[], newStatus: OrderStatus): void;
   (e: 'toggle-item', orderId: string, itemIds: string[], isCompleted: boolean): void;
 }>();
 
 const FOCUS_PAGE_SIZE = 3;
 const focusPage = ref<number>(0);
 
-const focusPages = computed<OrderWithItems[][]>(() => {
-  const list = props.orders;
+const totalOrders = computed(() => props.groups.reduce((sum, g) => sum + g.orders.length, 0));
+
+const focusPages = computed<KitchenOrderGroup[][]>(() => {
+  const list = props.groups;
   if (list.length === 0) return [];
   if (list.length <= FOCUS_PAGE_SIZE) {
     return [list];
   }
-  const pages: OrderWithItems[][] = [];
+  const pages: KitchenOrderGroup[][] = [];
   for (let i = 0; i <= list.length - FOCUS_PAGE_SIZE; i++) {
     pages.push(list.slice(i, i + FOCUS_PAGE_SIZE));
   }
@@ -203,27 +212,45 @@ function nextPage() {
   }
 }
 
-function jumpToOrder(orderId: string) {
-  const orderIdx = props.orders.findIndex((o) => o.id === orderId);
-  if (orderIdx !== -1 && focusPages.value.length > 0) {
-    focusPage.value = Math.min(orderIdx, focusPages.value.length - 1);
+function jumpToGroup(groupKey: string) {
+  const groupIdx = props.groups.findIndex((g) => g.key === groupKey);
+  if (groupIdx !== -1 && focusPages.value.length > 0) {
+    focusPage.value = Math.min(groupIdx, focusPages.value.length - 1);
   }
 }
 
-function isOrderOnCurrentPage(orderId: string): boolean {
+function isGroupOnCurrentPage(groupKey: string): boolean {
   const curPage = focusPages.value[focusPage.value];
-  return curPage ? curPage.some((o) => o.id === orderId) : false;
+  return curPage ? curPage.some((g) => g.key === groupKey) : false;
+}
+
+function getGroupStatus(grp: KitchenOrderGroup): OrderStatus {
+  const statuses = grp.orders.map((o) => o.status);
+  if (statuses.includes(OrderStatus.QUEUED)) return OrderStatus.QUEUED;
+  if (statuses.includes(OrderStatus.PREPARING)) return OrderStatus.PREPARING;
+  return OrderStatus.PREPARED;
+}
+
+function getGroupQueueLabel(grp: KitchenOrderGroup): string {
+  const first = grp.orders[0];
+  if (!first) return '';
+  const label = formatQueueNumber(first.queue_number);
+  return grp.orders.length > 1 ? `${label} +${grp.orders.length - 1}` : label;
+}
+
+function getGroupItemCount(grp: KitchenOrderGroup): number {
+  return grp.orders.reduce((sum, o) => sum + (o.items?.length || 0), 0);
 }
 
 const pageRangeText = computed(() => {
-  const total = props.orders.length;
+  const total = props.groups.length;
   if (total === 0) return '0 ออเดอร์';
   const start = focusPage.value + 1;
   const end = Math.min(focusPage.value + FOCUS_PAGE_SIZE, total);
   if (start === end) {
-    return `ออเดอร์ที่ ${start} จากทั้งหมด ${total}`;
+    return `การ์ดที่ ${start} จากทั้งหมด ${total}`;
   }
-  return `ออเดอร์ที่ ${start} - ${end} จากทั้งหมด ${total}`;
+  return `การ์ดที่ ${start} - ${end} จากทั้งหมด ${total}`;
 });
 
 function getOrderTableName(order: OrderWithItems): string {
@@ -383,6 +410,26 @@ onUnmounted(() => {
 
 .mini-order-chip--prepared {
   border-left: 3px solid #16a34a;
+}
+
+/* Table ordered more after the kitchen already started */
+.mini-order-chip {
+  position: relative;
+}
+
+.mini-order-chip--late {
+  border-color: #7c3aed;
+  background: rgba(124, 58, 237, 0.06);
+}
+
+.mini-chip-late-dot {
+  position: absolute;
+  top: 6px;
+  right: 7px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #7c3aed;
 }
 
 /* Empty Card */

@@ -7,7 +7,7 @@
       <!-- Queue Header Bar & View Switcher -->
       <QueueHeader
         v-model:view-mode="viewMode"
-        :active-orders-count="activeKitchenOrders.length"
+        :active-orders-count="kitchenGroups.length"
         :pending-fry-count="pendingFryCount"
         :pending-rice-count="pendingRiceCount"
       />
@@ -16,12 +16,12 @@
       <!-- VIEW 1: FOCUS COOK SLIP MODE -->
       <FocusModeView
         v-if="viewMode === 'focus'"
-        :orders="activeKitchenOrders"
+        :groups="kitchenGroups"
         :menu-items-map="menuItemsMap"
         :categories-map="categoriesMap"
         @edit="openEditOrderDialog"
         @history="openOrderHistoryDialog"
-        @advance-status="advanceStatusAndProceed"
+        @advance-group="advanceGroup"
         @toggle-item="handleToggleItem"
       />
 
@@ -73,6 +73,7 @@ import { supabase } from 'src/services/supabase';
 import { formatQueueNumber, formatPrice } from 'src/utils/formatters';
 import { isTakeawayName } from 'src/services/tableService';
 import { OrderStatus } from 'src/types/enums';
+import { groupAdjacentOrders } from 'src/utils/kitchenGrouping';
 import type { OrderWithItems } from 'src/types/database';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { playNewOrderChime, playStatusDoneChime } from 'src/utils/audioService';
@@ -107,6 +108,9 @@ const activeKitchenOrders = computed(() => {
     )
     .sort((a, b) => a.queue_number - b.queue_number);
 });
+
+// Same-table orders that sit next to each other are shown as one slip
+const kitchenGroups = computed(() => groupAdjacentOrders(activeKitchenOrders.value));
 
 // Stations composables to track badge counts
 const ordersRef = toRef(queueStore, 'orders');
@@ -254,12 +258,27 @@ onMounted(async () => {
                 ? ` • ยอดรวม ${formatPrice(newOrder.total_amount)}`
                 : '';
 
-              playNewOrderChime(undefined, { tableName, queueNumber });
-              notifySuccess(`คิว ${qNumStr} • ${tableName}`, {
-                title: '🔔 มีออเดอร์ใหม่เข้ามา!',
-                caption: `${itemCount} รายการอาหาร${priceText}`,
-                timeout: 3500,
-              });
+              // Same table ordered again right after its previous round → "สั่งเพิ่ม"
+              const group = kitchenGroups.value.find((g) =>
+                g.orders.some((o) => o.id === newOrder.id),
+              );
+              const isAddOn = !!group && group.orders[0]?.id !== newOrder.id;
+
+              if (isAddOn) {
+                playNewOrderChime(undefined, `${tableName} สั่งเพิ่ม`);
+                notifySuccess(`คิว ${qNumStr} • ${tableName}`, {
+                  title: '➕ โต๊ะเดิมสั่งเพิ่ม!',
+                  caption: `${itemCount} รายการอาหาร${priceText}`,
+                  timeout: 4500,
+                });
+              } else {
+                playNewOrderChime(undefined, { tableName, queueNumber });
+                notifySuccess(`คิว ${qNumStr} • ${tableName}`, {
+                  title: '🔔 มีออเดอร์ใหม่เข้ามา!',
+                  caption: `${itemCount} รายการอาหาร${priceText}`,
+                  timeout: 3500,
+                });
+              }
             }
           }
 
@@ -417,6 +436,81 @@ async function advanceStatus(orderId: string, newStatus: OrderStatus) {
 
 async function advanceStatusAndProceed(orderId: string, newStatus: OrderStatus) {
   await advanceStatus(orderId, newStatus);
+  if (newStatus === OrderStatus.PREPARED || newStatus === OrderStatus.SERVED) {
+    playStatusDoneChime();
+  }
+}
+
+/**
+ * Advance every round of a merged table slip at once.
+ * A single round behaves exactly like before; several rounds share one toast
+ * and only the rounds the server rejects are rolled back.
+ */
+async function advanceGroup(orderIds: string[], newStatus: OrderStatus) {
+  const [onlyId] = orderIds;
+  if (orderIds.length === 1 && onlyId) {
+    await advanceStatusAndProceed(onlyId, newStatus);
+    return;
+  }
+
+  const targets = orderIds
+    .map((id) => queueStore.orders.find((o) => o.id === id))
+    .filter((o): o is OrderWithItems => !!o);
+  if (targets.length === 0) return;
+
+  const previousStatus = new Map(targets.map((o) => [o.id, o.status]));
+  const tableName = getTableName(targets[0]!);
+
+  // 1. Optimistic update + broadcast to peer iPads
+  for (const order of targets) {
+    queueStore.updateOrderStatusOptimistic(order.id, newStatus);
+    if (realtimeChannel) {
+      void realtimeChannel.send({
+        type: 'broadcast',
+        event: 'kitchen_status_advanced',
+        payload: { orderId: order.id, newStatus, senderId: clientDeviceId },
+      });
+    }
+  }
+
+  // 2. One toast for the whole table
+  const roundsText = `${targets.length} รอบ`;
+  if (newStatus === OrderStatus.PREPARING) {
+    notifySuccess(`${tableName} • ${roundsText}`, {
+      title: 'รับออเดอร์แล้ว 🔥',
+      caption: 'เริ่มขั้นตอนเตรียมและปรุงอาหารตามลำดับ',
+      timeout: 2000,
+    });
+  } else if (newStatus === OrderStatus.SERVED) {
+    notifySuccess(`${tableName} • ${roundsText}`, {
+      title: 'ส่งออเดอร์เรียบร้อยแล้ว 🍽️',
+      caption: 'เสร็จสิ้นขั้นตอนและปิดงานในครัวของโต๊ะนี้',
+      timeout: 2000,
+    });
+  } else {
+    notifySuccess(`${tableName} • ${roundsText}`, { title: 'อัปเดตสถานะสำเร็จ' });
+  }
+
+  // 3. Server calls, rolling back only the rounds that failed
+  const results = await Promise.allSettled(
+    targets.map((o) => advanceOrderStatus(o.id, newStatus)),
+  );
+  let failedMessage = '';
+  results.forEach((res, idx) => {
+    if (res.status === 'rejected') {
+      const order = targets[idx]!;
+      const prev = previousStatus.get(order.id);
+      if (prev) queueStore.updateOrderStatusOptimistic(order.id, prev);
+      if (!failedMessage) {
+        failedMessage =
+          res.reason instanceof Error ? res.reason.message : 'ไม่สามารถอัปเดตสถานะได้';
+      }
+    }
+  });
+  if (failedMessage) {
+    notifyError(failedMessage, { title: 'อัปเดตสถานะบางรอบไม่สำเร็จ' });
+  }
+
   if (newStatus === OrderStatus.PREPARED || newStatus === OrderStatus.SERVED) {
     playStatusDoneChime();
   }
